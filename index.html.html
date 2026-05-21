@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Assurant Financial Controls — Random Number Generator</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#0070B8;--green:#00B034;--orange:#F9A61A;
+  --gray:#797979;--white:#FFFFFF;--light-gray:#F5F5F5;
+  --font:'Segoe UI',Inter,-apple-system,BlinkMacSystemFont,sans-serif;
+  --shadow:0 2px 8px rgba(0,0,0,.10);--radius:8px;
+}
+html{font-size:16px;scroll-behavior:smooth}
+body{font-family:var(--font);color:#333;background:var(--white);line-height:1.6;min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--blue);color:var(--white);padding:18px 24px;text-align:center}
+header h1{font-size:1.55rem;font-weight:700;letter-spacing:.3px}
+nav.tabs{background:var(--white);border-bottom:2px solid #e0e0e0;display:flex;justify-content:center;gap:0;position:sticky;top:0;z-index:100}
+nav.tabs button{background:none;border:none;border-bottom:3px solid transparent;padding:14px 28px;font:600 .95rem var(--font);color:var(--gray);cursor:pointer;transition:all .2s;white-space:nowrap}
+nav.tabs button:hover{color:var(--blue);background:var(--light-gray)}
+nav.tabs button.active{color:var(--blue);border-bottom-color:var(--blue)}
+nav.tabs button:focus-visible{outline:2px solid var(--orange);outline-offset:-2px}
+main{flex:1;width:100%;max-width:960px;margin:0 auto;padding:28px 20px 60px}
+.tab-panel{display:none}.tab-panel.active{display:block}
+.card{background:var(--white);border:1px solid #e0e0e0;border-radius:var(--radius);padding:28px 32px;margin-bottom:24px;box-shadow:var(--shadow)}
+.card h2{font-size:1.25rem;color:var(--blue);margin-bottom:18px;border-bottom:2px solid var(--light-gray);padding-bottom:10px}
+.card h3{font-size:1.05rem;color:var(--blue);margin:22px 0 10px}
+.field{margin-bottom:20px}
+.field label.main-label{display:block;font-weight:600;margin-bottom:5px;color:#333;font-size:.93rem}
+.field .hint{font-size:.82rem;color:var(--gray);margin-bottom:4px}
+.field input[type="number"],.field input[type="text"]{width:100%;max-width:320px;padding:10px 14px;border:1px solid #ccc;border-radius:6px;font:400 .95rem var(--font);transition:border .2s}
+.field input[type="number"]:focus,.field input[type="text"]:focus{border-color:var(--blue);outline:none;box-shadow:0 0 0 3px rgba(0,112,184,.15)}
+.range-row{display:flex;gap:12px;align-items:center}
+.range-row input{max-width:150px}
+.range-row .sep{font-weight:600;color:var(--gray);padding-top:4px}
+.radio-group{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.radio-group label{font-weight:400;display:flex;align-items:center;gap:6px;cursor:pointer;padding:6px 14px;border:1px solid #ccc;border-radius:6px;transition:all .2s;font-size:.92rem}
+.radio-group label:hover{border-color:var(--blue);background:rgba(0,112,184,.04)}
+.radio-group input[type="radio"]{accent-color:var(--blue);width:16px;height:16px}
+.radio-group label:has(input:checked){border-color:var(--blue);background:rgba(0,112,184,.07)}
+.radio-group input[type="radio"]:checked+span{color:var(--blue);font-weight:600}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:12px 28px;border:none;border-radius:6px;font:600 .95rem var(--font);cursor:pointer;transition:all .2s}
+.btn-primary{background:var(--blue);color:var(--white)}
+.btn-primary:hover:not(:disabled){background:#005a96}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-secondary{background:var(--light-gray);color:var(--blue);border:1px solid #ccc}
+.btn-secondary:hover{background:#e8e8e8}
+.btn-success{background:var(--green);color:var(--white)}
+.btn-success:hover{background:#009a2c}
+.btn:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.warning{background:#fff8e1;border-left:4px solid var(--orange);padding:10px 16px;border-radius:0 6px 6px 0;margin:8px 0;font-size:.88rem;color:#7a5e00}
+.mode-switch{display:flex;justify-content:center;margin-bottom:24px;background:var(--light-gray);border-radius:8px;padding:4px;gap:4px;max-width:400px;margin-left:auto;margin-right:auto}
+.mode-switch button{flex:1;padding:10px 20px;border:none;border-radius:6px;font:600 .9rem var(--font);cursor:pointer;background:transparent;color:var(--gray);transition:all .2s}
+.mode-switch button.active{background:var(--blue);color:var(--white);box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.drop-zone{border:2px dashed #b0b0b0;border-radius:10px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .25s;background:var(--light-gray);margin-bottom:18px}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--blue);background:rgba(0,112,184,.05)}
+.drop-zone .dz-icon{font-size:2.5rem;margin-bottom:8px}
+.drop-zone .dz-text{font-size:.95rem;color:var(--gray)}
+.drop-zone .dz-text strong{color:var(--blue)}
+.drop-zone input[type="file"]{display:none}
+.file-info{background:var(--light-gray);border-radius:6px;padding:12px 18px;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;font-size:.9rem}
+.file-info .fi-name{font-weight:600;color:var(--blue)}
+.file-info .fi-remove{color:#d32f2f;cursor:pointer;font-weight:600;padding:4px 8px;border-radius:4px}
+.file-info .fi-remove:hover{background:rgba(211,47,47,.08)}
+.data-preview{margin-bottom:18px}
+.data-preview .stats{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.data-preview .stat-box{background:var(--light-gray);border:1px solid #ddd;padding:10px 16px;border-radius:6px;text-align:center;min-width:120px;flex:1}
+.data-preview .stat-box .sv{font-size:1.3rem;font-weight:700;color:var(--blue)}
+.data-preview .stat-box .sl{font-size:.78rem;color:var(--gray);margin-top:2px}
+.mini-table{width:100%;border-collapse:collapse;font-size:.83rem;margin-top:8px}
+.mini-table th{background:var(--blue);color:var(--white);padding:7px 12px;text-align:left;font-weight:600}
+.mini-table td{padding:6px 12px;border:1px solid #e0e0e0}
+.mini-table tr:nth-child(even){background:var(--light-gray)}
+.filter-section{background:var(--light-gray);border:1px solid #e0e0e0;border-radius:var(--radius);padding:20px 24px;margin-bottom:18px}
+.filter-section h3{margin-top:0;margin-bottom:14px;font-size:1rem}
+.filter-row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-bottom:14px}
+.filter-row .filter-field{display:flex;flex-direction:column;gap:4px}
+.filter-row .filter-field label{font-size:.82rem;font-weight:600;color:var(--gray)}
+.filter-row .filter-field input,.filter-row .filter-field select{padding:8px 12px;border:1px solid #ccc;border-radius:6px;font:400 .9rem var(--font)}
+.filter-row .filter-field input:focus,.filter-row .filter-field select:focus{border-color:var(--blue);outline:none}
+.cb-label{display:flex;align-items:center;gap:6px;font-size:.9rem;cursor:pointer}
+.cb-label input[type="checkbox"]{accent-color:var(--blue);width:16px;height:16px}
+#results-area-manual,#results-area-file{display:none}
+.tracking-bar{background:var(--light-gray);border:1px solid #d0d0d0;border-radius:var(--radius);padding:16px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.tracking-bar .tid{font-size:1.2rem;font-weight:700;color:var(--blue);font-family:'Courier New',monospace}
+.result-set{background:var(--light-gray);border-radius:6px;padding:14px 18px;margin-bottom:10px}
+.result-set .set-label{font-weight:700;color:var(--blue);margin-bottom:6px;font-size:.93rem}
+.result-set .numbers{font-family:'Courier New',monospace;font-size:.95rem;word-break:break-word;line-height:1.8}
+.results-table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.88rem}
+.results-table th{background:var(--blue);color:var(--white);padding:9px 14px;text-align:left;font-weight:600}
+.results-table td{padding:8px 14px;border:1px solid #e0e0e0}
+.results-table tr:nth-child(even){background:var(--light-gray)}
+.results-table tr:hover{background:rgba(0,112,184,.05)}
+.lookup-card{border:2px solid var(--blue);border-radius:var(--radius);padding:28px 32px;background:var(--white);box-shadow:var(--shadow);max-width:720px;margin:20px auto}
+.lookup-card h3{text-align:center;font-size:1.15rem;color:var(--blue);margin-bottom:18px;border-bottom:2px solid var(--blue);padding-bottom:10px}
+.lookup-row{display:flex;padding:7px 0;border-bottom:1px solid #eee;font-size:.92rem}
+.lookup-row .lk-label{font-weight:600;min-width:170px;color:var(--gray)}
+.lookup-row .lk-value{flex:1;color:#333}
+.lookup-results-display{background:var(--light-gray);border-radius:6px;padding:14px 18px;margin-top:12px;font-family:'Courier New',monospace;font-size:.93rem;line-height:1.8;word-break:break-word}
+.no-record{text-align:center;padding:30px;color:var(--gray);font-size:1rem}
+.ref-section{margin-bottom:30px}
+.ref-section h3{font-size:1.05rem;color:var(--blue);margin-bottom:10px}
+.ref-section p,.ref-section ul{font-size:.9rem;margin-bottom:8px}
+.ref-section ul{padding-left:20px}
+.ref-section li{margin-bottom:4px}
+.ref-note{background:#fff8e1;border-left:4px solid var(--orange);padding:10px 16px;border-radius:0 6px 6px 0;margin:12px 0;font-size:.85rem;color:#7a5e00}
+table.ref{width:100%;border-collapse:collapse;margin:10px 0 16px;font-size:.85rem}
+table.ref th{background:var(--blue);color:var(--white);padding:10px 12px;text-align:center;font-weight:600;white-space:nowrap}
+table.ref th:first-child{text-align:left}
+table.ref td{padding:9px 12px;border:1px solid #ddd;text-align:center}
+table.ref td:first-child{text-align:left;font-weight:500}
+table.ref tr:nth-child(even){background:var(--light-gray)}
+table.ref tr:hover{background:rgba(0,112,184,.05)}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#333;color:var(--white);padding:10px 24px;border-radius:6px;font-size:.9rem;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.show{opacity:1}
+footer{background:var(--light-gray);color:var(--gray);text-align:center;padding:16px;font-size:.82rem;border-top:1px solid #e0e0e0}
+.spinner-blue{display:inline-block;width:28px;height:28px;border:3px solid rgba(0,112,184,.2);border-top-color:var(--blue);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:700px){
+  nav.tabs{flex-wrap:wrap}
+  nav.tabs button{padding:12px 14px;font-size:.82rem;flex:1;text-align:center}
+  .card{padding:20px 16px}main{padding:18px 10px 50px}
+  .range-row{flex-direction:column;gap:6px}.range-row input{max-width:100%}
+  .tracking-bar{flex-direction:column;align-items:flex-start}
+  table.ref{font-size:.75rem}table.ref th,table.ref td{padding:6px}
+  .lookup-row{flex-direction:column}.lookup-row .lk-label{min-width:auto;margin-bottom:2px}
+  .filter-row{flex-direction:column}.mode-switch{max-width:100%}
+}
+@media print{
+  header,nav.tabs,footer,.btn,.field,#tab-generator,#tab-reference,.no-record,.mode-switch,.drop-zone,.filter-section{display:none!important}
+  main{max-width:100%;padding:0}
+  .lookup-card{border:2px solid #000;box-shadow:none;max-width:100%}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<header><h1>Assurant Financial Controls &mdash; Random Number Generator</h1></header>
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" aria-controls="tab-generator" id="btn-tab-gen" class="active" onclick="switchTab('generator')">Random Number Generator</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-lookup" id="btn-tab-look" onclick="switchTab('lookup')">Sample Lookup</button>
+  <button role="tab" aria-selected="false" aria-controls="tab-reference" id="btn-tab-ref" onclick="switchTab('reference')">Sampling Methodology Reference</button>
+</nav>
+<main>
+
+<!-- TAB 1 -->
+<section class="tab-panel active" id="tab-generator" role="tabpanel">
+<div class="mode-switch">
+  <button class="active" id="btn-mode-manual" onclick="switchMode('manual')">&#9881; Manual</button>
+  <button id="btn-mode-file" onclick="switchMode('file')">&#128196; From File</button>
+</div>
+
+<!-- MANUAL MODE -->
+<div id="mode-manual-panel">
+<div class="card">
+  <h2>Random Number Generator &mdash; Manual</h2>
+  <form id="rng-form" autocomplete="off" novalidate>
+    <div class="field"><label class="main-label" for="inp-sets">How many sets of numbers do you want to generate?</label><div class="hint">Min 1, Max 20</div><input type="number" id="inp-sets" min="1" max="20" value="1" required></div>
+    <div class="field"><label class="main-label" for="inp-count">How many numbers per set?</label><div class="hint">Min 1</div><input type="number" id="inp-count" min="1" required></div>
+    <div id="warn-count" class="warning" style="display:none">&#9888; More than 10,000 numbers per set. This may take a moment.</div>
+    <div class="field"><label class="main-label">Number range</label><div class="range-row"><input type="number" id="inp-from" min="1" placeholder="From" required aria-label="Range from"><span class="sep">&ndash;</span><input type="number" id="inp-to" placeholder="To" required aria-label="Range to"></div></div>
+    <div id="warn-range" class="warning" style="display:none"></div>
+    <div class="field"><label class="main-label">Do you wish each number in a set to remain unique?</label><div class="radio-group"><label><input type="radio" name="unique" value="yes" required><span>Yes</span></label><label><input type="radio" name="unique" value="no"><span>No</span></label></div></div>
+    <div id="warn-unique" class="warning" style="display:none"></div>
+    <div class="field"><label class="main-label">Do you wish to sort the numbers that are generated?</label><div class="radio-group"><label><input type="radio" name="sort" value="asc" required><span>Least to Greatest</span></label><label><input type="radio" name="sort" value="desc"><span>Greatest to Least</span></label><label><input type="radio" name="sort" value="none"><span>Do not sort</span></label></div></div>
+    <div class="field"><label class="main-label">How do you wish your random numbers displayed?</label><div class="radio-group"><label><input type="radio" name="markers" value="off" required><span>Place Markers Off</span></label><label><input type="radio" name="markers" value="on"><span>Place Markers On</span></label></div></div>
+    <div style="text-align:center;margin-top:10px"><button type="submit" class="btn btn-primary" id="btn-generate" disabled>Generate</button></div>
+  </form>
+</div>
+<div id="results-area-manual" class="card">
+  <h2>Results</h2>
+  <div class="tracking-bar"><div><span style="font-size:.85rem;color:var(--gray)">Tracking ID:</span><br><span class="tid" id="res-tid-manual"></span></div><button class="btn btn-secondary" onclick="copyText(document.getElementById('res-tid-manual').textContent,'Tracking ID copied!')">&#128203; Copy ID</button></div>
+  <div id="res-sets-manual"></div>
+  <div style="text-align:center;margin-top:16px"><button class="btn btn-success" onclick="copyAllResultsManual()">&#128203; Copy Results</button></div>
+</div>
+</div>
+
+<!-- FILE MODE -->
+<div id="mode-file-panel" style="display:none">
+<div class="card">
+  <h2>Random Sample from File</h2>
+  <div class="drop-zone" id="drop-zone">
+    <div class="dz-icon">&#128194;</div>
+    <div class="dz-text">Drag &amp; drop your file here or <strong>click to browse</strong></div>
+    <div class="dz-text" style="font-size:.8rem;margin-top:6px">Accepted: .xlsx, .csv, .pdf</div>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv,.pdf">
+  </div>
+  <div id="file-info" class="file-info" style="display:none"><span class="fi-name" id="fi-name"></span><span class="fi-remove" onclick="removeFile()">&#10005; Remove</span></div>
+  <div id="data-preview" class="data-preview" style="display:none">
+    <h3>Data Preview (Column A)</h3>
+    <div class="stats" id="file-stats"></div>
+    <div style="max-height:260px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:6px"><table class="mini-table" id="preview-table"><thead><tr><th>#</th><th>Value</th></tr></thead><tbody id="preview-body"></tbody></table></div>
+    <div style="font-size:.8rem;color:var(--gray);margin-top:6px" id="preview-note"></div>
+  </div>
+  <div id="file-filters" class="filter-section" style="display:none">
+    <h3>&#9881; Sampling Parameters</h3>
+    <div class="field"><label class="main-label" for="inp-file-samples">How many samples to select?</label><div class="hint">Min 1</div><input type="number" id="inp-file-samples" min="1" required style="max-width:200px"></div>
+    <div id="warn-file-samples" class="warning" style="display:none"></div>
+    <div class="field"><label class="main-label">Should each sample be unique?</label><div class="radio-group"><label><input type="radio" name="file-unique" value="yes" checked><span>Yes</span></label><label><input type="radio" name="file-unique" value="no"><span>No</span></label></div></div>
+    <div class="field"><label class="main-label">Sort order</label><div class="radio-group"><label><input type="radio" name="file-sort" value="asc"><span>Least to Greatest</span></label><label><input type="radio" name="file-sort" value="desc"><span>Greatest to Least</span></label><label><input type="radio" name="file-sort" value="none" checked><span>Do not sort</span></label></div></div>
+    <div class="field"><label class="main-label">Place markers</label><div class="radio-group"><label><input type="radio" name="file-markers" value="off" checked><span>Off</span></label><label><input type="radio" name="file-markers" value="on"><span>On</span></label></div></div>
+    <h3 style="font-size:.95rem;margin-top:18px">&#128269; Pre-Sampling Filters (Optional)</h3>
+    <div class="filter-row">
+      <div class="filter-field"><label>Greater than</label><input type="number" id="filter-gt" placeholder="e.g. 1000"></div>
+      <div class="filter-field"><label>Less than</label><input type="number" id="filter-lt" placeholder="e.g. 50000"></div>
+      <div class="filter-field"><label>Contains text</label><input type="text" id="filter-contains" placeholder="e.g. INV"></div>
+    </div>
+    <div style="margin-bottom:12px"><label class="cb-label"><input type="checkbox" id="filter-blanks" checked> Exclude blank / empty values</label></div>
+    <div style="text-align:center;margin-top:10px"><button type="button" class="btn btn-primary" id="btn-generate-file" onclick="generateFromFile()" disabled>Generate Sample from File</button></div>
+  </div>
+</div>
+<div id="results-area-file" class="card">
+  <h2>Results &mdash; File Sample</h2>
+  <div class="tracking-bar"><div><span style="font-size:.85rem;color:var(--gray)">Tracking ID:</span><br><span class="tid" id="res-tid-file"></span></div><button class="btn btn-secondary" onclick="copyText(document.getElementById('res-tid-file').textContent,'Tracking ID copied!')">&#128203; Copy ID</button></div>
+  <div id="res-file-table-container"></div>
+  <div id="res-file-list" class="result-set" style="margin-top:12px"></div>
+  <div style="text-align:center;margin-top:16px"><button class="btn btn-success" onclick="copyFileResults()">&#128203; Copy Results</button></div>
+</div>
+</div>
+</section>
+
+<!-- TAB 2 -->
+<section class="tab-panel" id="tab-lookup" role="tabpanel">
+<div class="card">
+  <h2>Sample Lookup</h2>
+  <p style="margin-bottom:16px;color:var(--gray);font-size:.92rem">Search and verify any previously generated result by its unique Tracking ID.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><input type="text" id="inp-lookup" placeholder="e.g. ASR-20250520-143022-A7B3" style="flex:1;min-width:240px;padding:10px 14px;border:1px solid #ccc;border-radius:6px;font:400 .95rem var(--font)" aria-label="Tracking ID"><button class="btn btn-primary" onclick="lookupSample()">Search</button></div>
+</div>
+<div id="lookup-result"></div>
+</section>
+
+<!-- TAB 3 -->
+<section class="tab-panel" id="tab-reference" role="tabpanel">
+<div class="card">
+  <h2>Assurant Financial Controls &mdash; SOX/MAR Sampling Guidance 2025</h2>
+  <div class="ref-section"><h3>SOX/MAR Annual Sample Sizes</h3><div style="overflow-x:auto"><table class="ref"><thead><tr><th>Frequency of Control</th><th>PwC Reliance<br>High Risk</th><th>PwC Reliance<br>Moderate Risk</th><th>PwC Reliance<br>Low Risk</th><th>MAR<br>(All Controls)</th><th>Non-Reliance<br>(All Controls)</th></tr></thead><tbody>
+  <tr><td>Multiple Times per Day (&gt;250)</td><td>60</td><td>35</td><td>20</td><td>25</td><td>25</td></tr>
+  <tr><td>Daily (53&ndash;250)</td><td>40</td><td>25</td><td>20</td><td>20</td><td>20</td></tr>
+  <tr><td>Weekly (13&ndash;52)</td><td>15</td><td>10</td><td>5</td><td>5</td><td>5</td></tr>
+  <tr><td>Semi-monthly</td><td>10</td><td>6</td><td>4</td><td>3</td><td>3</td></tr>
+  <tr><td>Monthly (5&ndash;12)</td><td>5</td><td>3</td><td>2</td><td>2</td><td>2</td></tr>
+  <tr><td>Quarterly (4)</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td></tr>
+  <tr><td>Annually (1&ndash;2)</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+  <tr><td>Programmed / Automated Application Control</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+  <tr><td>As Needed</td><td colspan="4" style="text-align:center">Based upon number of occurrences</td><td>10% of the total population, sample 5 min and 25 max</td></tr>
+  </tbody></table></div>
+  <div class="ref-note">When a control is identified as As-Needed, the frequency should be reviewed prior to each testing phase. Quantify the total population and re-evaluate the stated frequency of the control activity, along with the resulting sample size.</div></div>
+
+  <div class="ref-section"><h3>Remediation Testing Guidance</h3>
+  <h3 style="font-size:.95rem;margin-top:14px">Exception Handling for Test Failures</h3>
+  <ul><li><strong>Daily and Multi-daily controls:</strong> After the second failure, testing must STOP. After the first failure, complete the test to ensure no additional failures then confer with QR to confirm the need to complete additional testing. If no further failures and additional testing is confirmed by QR, select an additional full sample size (based on the original sample) and test additional samples (testing must STOP after the next failure).</li><li><strong>All other control frequencies:</strong> Testing must STOP after the first failure.</li></ul>
+  <h3 style="font-size:.95rem">Testing Phase I Failures</h3>
+  <p>Tests that failed during Phase I testing will be retested once they have been remediated. The number of samples to be tested should be equal to the total samples required to complete annual testing of the control. Samples need to be selected from dates after the remediation date listed on the work program.</p>
+  <h3 style="font-size:.95rem">Year-end Timing on Remediated Controls</h3>
+  <p>For remediated controls, the number of samples tested should be equal to the total samples required to complete annual testing of the control. Samples need to be selected from dates after the remediation date listed on the work program.</p>
+  <div style="overflow-x:auto"><table class="ref"><thead><tr><th>Frequency</th><th>Period</th><th>Samples</th><th>As of Date</th></tr></thead><tbody>
+  <tr><td>Quarterly</td><td>2 quarters (includes Q4)</td><td>2</td><td>June 30</td></tr>
+  <tr><td>Monthly</td><td>2 months</td><td>2</td><td>October 31</td></tr>
+  <tr><td>Weekly</td><td>5 weeks</td><td>2</td><td>November 27</td></tr>
+  <tr><td>Daily</td><td>20 business days</td><td>10</td><td>November 30</td></tr>
+  <tr><td>Multiple times per day</td><td>25 times</td><td>25</td><td>December 9 (not less than 15 business days)</td></tr>
+  </tbody></table></div></div>
+
+  <div class="ref-section"><h3>Full/False Accept-Reject Testing</h3>
+  <p><strong>For populations of 200 items or more:</strong></p>
+  <div style="overflow-x:auto"><table class="ref"><thead><tr><th>Risk Level</th><th>0 Exceptions Tolerated</th><th>1 Exception Tolerated</th><th>2 Exceptions Tolerated</th></tr></thead><tbody>
+  <tr><td>Low Risk</td><td>16</td><td>32</td><td>52</td></tr>
+  <tr><td>Moderate Risk</td><td>30</td><td>55</td><td>80</td></tr>
+  <tr><td>High Risk</td><td>55</td><td>85</td><td>115</td></tr>
+  </tbody></table></div>
+  <p><strong>For populations of fewer than 200 items:</strong></p>
+  <div style="overflow-x:auto"><table class="ref"><thead><tr><th>Population Size</th><th>Sample Size</th></tr></thead><tbody>
+  <tr><td>Between 100 and 199 items</td><td>10</td></tr>
+  <tr><td>Between 50 and 99 items</td><td>5</td></tr>
+  <tr><td>Between 20 and 49 items</td><td>3</td></tr>
+  <tr><td>Fewer than 20 items</td><td>2</td></tr>
+  </tbody></table></div>
+  <div class="ref-note">These sample sizes are minimum sample sizes to obtain a low level of evidence. If a higher level of evidence is required, test more than the minimum number of items. Judgment is required to determine the appropriate sample size.</div></div>
+
+  <div class="ref-section"><h3>PwC Sampling Methodology &mdash; Reference Only</h3>
+  <div style="overflow-x:auto"><table class="ref"><thead><tr><th>Frequency of Control</th><th>Assumed Population</th><th>Low</th><th>Mid</th><th>High</th></tr></thead><tbody>
+  <tr><td>Annual</td><td>1</td><td>&mdash;</td><td>&mdash;</td><td>1</td></tr>
+  <tr><td>Quarterly</td><td>4</td><td>&mdash;</td><td>&mdash;</td><td>2</td></tr>
+  <tr><td>Monthly</td><td>12</td><td>&mdash;</td><td>&mdash;</td><td>2 to 5</td></tr>
+  <tr><td>Weekly</td><td>52</td><td>5</td><td>10</td><td>15</td></tr>
+  <tr><td>Daily</td><td>250</td><td>20</td><td>25</td><td>40</td></tr>
+  <tr><td>Multiple times per day</td><td>Over 250</td><td>20</td><td>35</td><td>60</td></tr>
+  </tbody></table></div></div>
+</div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+<footer>Internal Use Only &mdash; Assurant Financial Controls &copy; 2025</footer>
+<script>
+/* ========================================================
+   CONFIGURATION - Replace with your deployed Apps Script URL
+   ======================================================== */
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxNQxTgQd_fef70FQ-W13Ogx4ZI7m1l-DiFndpsYRlUXNCJyAJKdI8VdRmTyHn5qwS2Ew/exec';
+
+/* ===== UTILITIES ===== */
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelectorAll('nav.tabs button').forEach(function(b){ b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+  var map = { generator:'tab-generator', lookup:'tab-lookup', reference:'tab-reference' };
+  var btnMap = { generator:'btn-tab-gen', lookup:'btn-tab-look', reference:'btn-tab-ref' };
+  document.getElementById(map[tab]).classList.add('active');
+  var btn = document.getElementById(btnMap[tab]);
+  btn.classList.add('active');
+  btn.setAttribute('aria-selected','true');
+}
+
+function switchMode(mode) {
+  document.getElementById('btn-mode-manual').classList.toggle('active', mode==='manual');
+  document.getElementById('btn-mode-file').classList.toggle('active', mode==='file');
+  document.getElementById('mode-manual-panel').style.display = mode==='manual' ? 'block' : 'none';
+  document.getElementById('mode-file-panel').style.display = mode==='file' ? 'block' : 'none';
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, 2200);
+}
+
+function copyText(text, msg) {
+  navigator.clipboard.writeText(text).then(function(){ showToast(msg || 'Copied!'); }).catch(function(){ showToast('Copy failed'); });
+}
+
+function escapeHtml(s) {
+  var d = document.createElement('div');
+  d.appendChild(document.createTextNode(s));
+  return d.innerHTML;
+}
+
+function generateTrackingId() {
+  var now = new Date();
+  function pad(n, l) { l = l || 2; return String(n).padStart(l, '0'); }
+  var d = '' + now.getFullYear() + pad(now.getMonth()+1) + pad(now.getDate());
+  var t = '' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  var arr = new Uint8Array(4);
+  crypto.getRandomValues(arr);
+  var code = '';
+  for (var i = 0; i < 4; i++) code += chars[arr[i] % chars.length];
+  return 'ASR-' + d + '-' + t + '-' + code;
+}
+
+function formatTimestamp() {
+  var now = new Date();
+  function pad(n) { return String(n).padStart(2, '0'); }
+  var h = now.getHours();
+  var ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return pad(now.getMonth()+1) + '/' + pad(now.getDate()) + '/' + now.getFullYear() + ' ' + pad(h) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds()) + ' ' + ampm;
+}
+
+function cryptoRandomInt(min, max) {
+  var range = max - min + 1;
+  if (range <= 0) return min;
+  var bytesNeeded = Math.ceil(Math.log2(range) / 8) || 1;
+  var maxValid = Math.floor(Math.pow(256, bytesNeeded) / range) * range;
+  var val;
+  do {
+    var buf = new Uint8Array(bytesNeeded);
+    crypto.getRandomValues(buf);
+    val = 0;
+    for (var i = 0; i < bytesNeeded; i++) val = val * 256 + buf[i];
+  } while (val >= maxValid);
+  return min + (val % range);
+}
+
+function cryptoShuffle(arr) {
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = cryptoRandomInt(0, i);
+    var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+  }
+  return a;
+}
+
+function postToSheet(payload) {
+  if (SCRIPT_URL && SCRIPT_URL !== 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE') {
+    fetch(SCRIPT_URL, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function(){ showToast('Result saved to shared log \u2713'); })
+    .catch(function(err){ console.warn('Sheet save failed:', err); showToast('Warning: Could not save to shared log'); });
+  } else {
+    console.info('SCRIPT_URL not configured. Data not saved.');
+    console.table(payload);
+  }
+}
+
+/* ============================================
+   MANUAL MODE
+   ============================================ */
+var form = document.getElementById('rng-form');
+var inpSets = document.getElementById('inp-sets');
+var inpCount = document.getElementById('inp-count');
+var inpFrom = document.getElementById('inp-from');
+var inpTo = document.getElementById('inp-to');
+var btnGen = document.getElementById('btn-generate');
+
+function getRadio(name) {
+  var el = form.querySelector('input[name="' + name + '"]:checked');
+  return el ? el.value : null;
+}
+
+function validate() {
+  var ok = true;
+  var sets = parseInt(inpSets.value);
+  var count = parseInt(inpCount.value);
+  var from = parseInt(inpFrom.value);
+  var to = parseInt(inpTo.value);
+  var unique = getRadio('unique');
+  var sort = getRadio('sort');
+  var markers = getRadio('markers');
+
+  if (!sets || sets < 1 || sets > 20) ok = false;
+  if (!count || count < 1) ok = false;
+  if (!from || from < 1) ok = false;
+  if (!to || to < from) ok = false;
+  if (!unique || !sort || !markers) ok = false;
+
+  document.getElementById('warn-count').style.display = (count > 10000) ? 'block' : 'none';
+  var rangeWarn = document.getElementById('warn-range');
+  var uniqWarn = document.getElementById('warn-unique');
+
+  if (from && to && to < from) {
+    rangeWarn.textContent = '\u26A0 "To" must be >= "From".';
+    rangeWarn.style.display = 'block';
+  } else { rangeWarn.style.display = 'none'; }
+
+  if (unique === 'yes' && from && to && count && to >= from) {
+    var rs = to - from + 1;
+    if (count > rs) {
+      uniqWarn.textContent = '\u26A0 Unique selected but range only has ' + rs + ' numbers. Capped at ' + rs + '.';
+      uniqWarn.style.display = 'block';
+    } else { uniqWarn.style.display = 'none'; }
+  } else { uniqWarn.style.display = 'none'; }
+
+  btnGen.disabled = !ok;
+}
+
+form.addEventListener('input', validate);
+form.addEventListener('change', validate);
+
+function generateSetManual(count, from, to, unique) {
+  var nums = [];
+  if (unique) {
+    var rangeSize = to - from + 1;
+    var actualCount = Math.min(count, rangeSize);
+    if (rangeSize <= 100000) {
+      var pool = [];
+      for (var i = from; i <= to; i++) pool.push(i);
+      pool = cryptoShuffle(pool);
+      for (var i = 0; i < actualCount; i++) nums.push(pool[i]);
+    } else {
+      var picked = new Set();
+      while (picked.size < actualCount) picked.add(cryptoRandomInt(from, to));
+      nums = Array.from(picked);
+    }
+  } else {
+    for (var i = 0; i < count; i++) nums.push(cryptoRandomInt(from, to));
+  }
+  return nums;
+}
+
+var lastManualResults = [];
+var lastManualMarkers = 'off';
+
+form.addEventListener('submit', function(e) {
+  e.preventDefault();
+  var sets = parseInt(inpSets.value);
+  var count = parseInt(inpCount.value);
+  var from = parseInt(inpFrom.value);
+  var to = parseInt(inpTo.value);
+  var unique = getRadio('unique') === 'yes';
+  var sortVal = getRadio('sort');
+  var markers = getRadio('markers');
+  var trackingId = generateTrackingId();
+  var timestamp = formatTimestamp();
+
+  var allSets = [];
+  for (var s = 0; s < sets; s++) {
+    var nums = generateSetManual(count, from, to, unique);
+    if (sortVal === 'asc') nums.sort(function(a,b){ return a-b; });
+    else if (sortVal === 'desc') nums.sort(function(a,b){ return b-a; });
+    allSets.push(nums);
+  }
+  lastManualResults = allSets;
+  lastManualMarkers = markers;
+
+  var resArea = document.getElementById('results-area-manual');
+  var resSets = document.getElementById('res-sets-manual');
+  document.getElementById('res-tid-manual').textContent = trackingId;
+  resSets.innerHTML = '';
+
+  allSets.forEach(function(nums, idx) {
+    var div = document.createElement('div');
+    div.className = 'result-set';
+    var label = sets > 1 ? '<div class="set-label">Set ' + (idx+1) + '</div>' : '';
+    var display;
+    if (markers === 'on') {
+      display = nums.map(function(n,i){ return (i+1) + '.\u00A0' + n; }).join(',\u00A0\u00A0');
+    } else {
+      display = nums.join(', ');
+    }
+    div.innerHTML = label + '<div class="numbers">' + display + '</div>';
+    resSets.appendChild(div);
+  });
+
+  resArea.style.display = 'block';
+  resArea.scrollIntoView({ behavior: 'smooth' });
+
+  var resultsString = allSets.map(function(s){ return s.join(', '); }).join(' | ');
+  var sortLabel = sortVal === 'asc' ? 'Least to Greatest' : sortVal === 'desc' ? 'Greatest to Least' : 'Not sorted';
+
+  postToSheet({
+    trackingId: trackingId, timestamp: timestamp,
+    sets: sets, numbersPerSet: count,
+    rangeFrom: from, rangeTo: to,
+    unique: unique ? 'Yes' : 'No',
+    sortOrder: sortLabel,
+    placeMarkers: markers === 'on' ? 'On' : 'Off',
+    results: resultsString,
+    mode: 'Manual', sourceFile: '', populationSize: '', filtersApplied: ''
+  });
+});
+
+function copyAllResultsManual() {
+  var text = '';
+  lastManualResults.forEach(function(nums, idx) {
+    if (lastManualResults.length > 1) text += 'Set ' + (idx+1) + ': ';
+    if (lastManualMarkers === 'on') {
+      text += nums.map(function(n,i){ return (i+1) + '. ' + n; }).join(', ');
+    } else { text += nums.join(', '); }
+    text += '\n';
+  });
+  copyText(text.trim(), 'Results copied to clipboard!');
+}
+
+/* ============================================
+   FILE MODE
+   ============================================ */
+var fileData = [];
+var fileName = '';
+var dropZone = document.getElementById('drop-zone');
+var fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('click', function(){ fileInput.click(); });
+dropZone.addEventListener('dragover', function(e){ e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', function(){ dropZone.classList.remove('drag-over'); });
+dropZone.addEventListener('drop', function(e){
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', function(e){
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+
+function handleFile(file) {
+  var ext = file.name.split('.').pop().toLowerCase();
+  if (['xlsx','xls','csv','pdf'].indexOf(ext) === -1) {
+    showToast('Unsupported file type. Use .xlsx, .csv, or .pdf');
+    return;
+  }
+  fileName = file.name;
+  document.getElementById('fi-name').textContent = file.name + ' (' + (file.size/1024).toFixed(1) + ' KB)';
+  document.getElementById('file-info').style.display = 'flex';
+  dropZone.style.display = 'none';
+
+  if (ext === 'csv') parseCSV(file);
+  else if (ext === 'xlsx' || ext === 'xls') parseExcel(file);
+  else if (ext === 'pdf') parsePDF(file);
+}
+
+function parseCSV(file) {
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var lines = e.target.result.split(/\r?\n/);
+    var values = [];
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (line === '') continue;
+      var cols = line.split(/[,;\t]/);
+      values.push(cols[0].trim().replace(/^["']|["']$/g, ''));
+    }
+    fileData = values;
+    showDataPreview();
+  };
+  reader.readAsText(file);
+}
+
+function parseExcel(file) {
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var data = new Uint8Array(e.target.result);
+      var workbook = XLSX.read(data, {type: 'array'});
+      var sheetName = workbook.SheetNames[0];
+      var sheet = workbook.Sheets[sheetName];
+      var json = XLSX.utils.sheet_to_json(sheet, {header: 1, defval: ''});
+      var values = [];
+      for (var i = 0; i < json.length; i++) {
+        var val = json[i][0];
+        if (val !== undefined && val !== null) values.push(String(val));
+      }
+      fileData = values;
+      showDataPreview();
+    } catch(err) {
+      showToast('Error reading Excel: ' + err.message);
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parsePDF(file) {
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var typedArray = new Uint8Array(e.target.result);
+    pdfjsLib.getDocument(typedArray).promise.then(function(pdf) {
+      var pagePromises = [];
+      for (var p = 1; p <= pdf.numPages; p++) {
+        pagePromises.push(
+          pdf.getPage(p).then(function(page) {
+            return page.getTextContent().then(function(tc) {
+              var pageLines = [];
+              var lastY = null;
+              var currentLine = '';
+              tc.items.forEach(function(item) {
+                var y = item.transform[5];
+                if (lastY !== null && Math.abs(y - lastY) > 5) {
+                  if (currentLine.trim()) pageLines.push(currentLine.trim());
+                  currentLine = '';
+                }
+                currentLine += item.str + ' ';
+                lastY = y;
+              });
+              if (currentLine.trim()) pageLines.push(currentLine.trim());
+              return pageLines;
+            });
+          })
+        );
+      }
+      Promise.all(pagePromises).then(function(pages) {
+        var values = [];
+        pages.forEach(function(lines) {
+          lines.forEach(function(line) {
+            var cols = line.split(/[,;\t]/);
+            values.push(cols[0].trim());
+          });
+        });
+        fileData = values;
+        showDataPreview();
+      });
+    }).catch(function(err) {
+      showToast('Error reading PDF: ' + err.message);
+    });
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showDataPreview() {
+  document.getElementById('data-preview').style.display = 'block';
+  document.getElementById('file-filters').style.display = 'block';
+
+  var total = fileData.length;
+  var numericVals = fileData.filter(function(v){ return v !== '' && !isNaN(Number(v)); });
+  var nums = numericVals.map(Number);
+  var minVal = nums.length ? Math.min.apply(null, nums) : 'N/A';
+  var maxVal = nums.length ? Math.max.apply(null, nums) : 'N/A';
+
+  document.getElementById('file-stats').innerHTML =
+    '<div class="stat-box"><div class="sv">' + total + '</div><div class="sl">Total Values</div></div>' +
+    '<div class="stat-box"><div class="sv">' + numericVals.length + '</div><div class="sl">Numeric Values</div></div>' +
+    '<div class="stat-box"><div class="sv">' + minVal + '</div><div class="sl">Min (numeric)</div></div>' +
+    '<div class="stat-box"><div class="sv">' + maxVal + '</div><div class="sl">Max (numeric)</div></div>';
+
+  var tbody = document.getElementById('preview-body');
+  tbody.innerHTML = '';
+  var showCount = Math.min(fileData.length, 20);
+  for (var i = 0; i < showCount; i++) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + (i+1) + '</td><td>' + escapeHtml(fileData[i]) + '</td>';
+    tbody.appendChild(tr);
+  }
+  document.getElementById('preview-note').textContent = fileData.length > 20 ? 'Showing first 20 of ' + fileData.length + ' values...' : 'Showing all ' + fileData.length + ' values.';
+  document.getElementById('inp-file-samples').max = fileData.length;
+  validateFileForm();
+}
+
+function removeFile() {
+  fileData = [];
+  fileName = '';
+  fileInput.value = '';
+  document.getElementById('file-info').style.display = 'none';
+  document.getElementById('data-preview').style.display = 'none';
+  document.getElementById('file-filters').style.display = 'none';
+  document.getElementById('results-area-file').style.display = 'none';
+  dropZone.style.display = '';
+}
+
+function validateFileForm() {
+  var samples = parseInt(document.getElementById('inp-file-samples').value);
+  var ok = fileData.length > 0 && samples && samples >= 1;
+  var warn = document.getElementById('warn-file-samples');
+  if (samples > fileData.length) {
+    warn.textContent = '\u26A0 Requested samples (' + samples + ') exceeds data size (' + fileData.length + '). Will be capped.';
+    warn.style.display = 'block';
+  } else { warn.style.display = 'none'; }
+  document.getElementById('btn-generate-file').disabled = !ok;
+}
+
+document.getElementById('inp-file-samples').addEventListener('input', validateFileForm);
+
+var lastFileResults = [];
+var lastFileMarkers = 'off';
+
+function generateFromFile() {
+  var samples = parseInt(document.getElementById('inp-file-samples').value);
+  var uniqueVal = document.querySelector('input[name="file-unique"]:checked').value;
+  var sortVal = document.querySelector('input[name="file-sort"]:checked').value;
+  var markersVal = document.querySelector('input[name="file-markers"]:checked').value;
+  var filterGt = document.getElementById('filter-gt').value.trim();
+  var filterLt = document.getElementById('filter-lt').value.trim();
+  var filterContains = document.getElementById('filter-contains').value.trim();
+  var filterBlanks = document.getElementById('filter-blanks').checked;
+
+  var filtersDesc = [];
+  var pool = [];
+
+  for (var i = 0; i < fileData.length; i++) {
+    var strVal = String(fileData[i]).trim();
+    if (filterBlanks && strVal === '') continue;
+    var numVal = Number(strVal);
+    var isNum = strVal !== '' && !isNaN(numVal);
+
+    if (filterGt !== '') {
+      if (!isNum || numVal <= Number(filterGt)) continue;
+    }
+    if (filterLt !== '') {
+      if (!isNum || numVal >= Number(filterLt)) continue;
+    }
+    if (filterContains !== '') {
+      if (strVal.toLowerCase().indexOf(filterContains.toLowerCase()) === -1) continue;
+    }
+    pool.push({ row: i + 1, value: strVal });
+  }
+
+  if (filterBlanks) filtersDesc.push('Exclude blanks');
+  if (filterGt !== '') filtersDesc.push('> ' + filterGt);
+  if (filterLt !== '') filtersDesc.push('< ' + filterLt);
+  if (filterContains !== '') filtersDesc.push('Contains: "' + filterContains + '"');
+
+  if (pool.length === 0) {
+    showToast('No data matches your filters. Adjust and try again.');
+    return;
+  }
+
+  var actualSamples = Math.min(samples, pool.length);
+  var selected;
+
+  if (uniqueVal === 'yes') {
+    selected = cryptoShuffle(pool).slice(0, actualSamples);
+  } else {
+    selected = [];
+    for (var i = 0; i < actualSamples; i++) {
+      selected.push(pool[cryptoRandomInt(0, pool.length - 1)]);
+    }
+  }
+
+  if (sortVal === 'asc') {
+    selected.sort(function(a,b) {
+      var na = Number(a.value), nb = Number(b.value);
+      if (!isNaN(na) && !isNaN(nb)) return na - nb;
+      return String(a.value).localeCompare(String(b.value));
+    });
+  } else if (sortVal === 'desc') {
+    selected.sort(function(a,b) {
+      var na = Number(a.value), nb = Number(b.value);
+      if (!isNaN(na) && !isNaN(nb)) return nb - na;
+      return String(b.value).localeCompare(String(a.value));
+    });
+  }
+
+  lastFileResults = selected;
+  lastFileMarkers = markersVal;
+
+  var trackingId = generateTrackingId();
+  var timestamp = formatTimestamp();
+
+  // Results table
+  var tableHtml = '<table class="results-table"><thead><tr><th>#</th><th>Original Row</th><th>Value</th></tr></thead><tbody>';
+  selected.forEach(function(item, idx) {
+    tableHtml += '<tr><td>' + (idx+1) + '</td><td>' + item.row + '</td><td>' + escapeHtml(item.value) + '</td></tr>';
+  });
+  tableHtml += '</tbody></table>';
+  document.getElementById('res-file-table-container').innerHTML = tableHtml;
+
+  // Results list
+  var listDisplay;
+  if (markersVal === 'on') {
+    listDisplay = selected.map(function(item, i){ return (i+1) + '.\u00A0' + item.value; }).join(',\u00A0\u00A0');
+  } else {
+    listDisplay = selected.map(function(item){ return item.value; }).join(', ');
+  }
+  document.getElementById('res-file-list').innerHTML = '<div class="set-label">Selected Values</div><div class="numbers">' + listDisplay + '</div>';
+
+  document.getElementById('res-tid-file').textContent = trackingId;
+  var resArea = document.getElementById('results-area-file');
+  resArea.style.display = 'block';
+  resArea.scrollIntoView({ behavior: 'smooth' });
+
+  var resultsString = selected.map(function(item){ return 'Row' + item.row + ':' + item.value; }).join(', ');
+  var sortLabel = sortVal === 'asc' ? 'Least to Greatest' : sortVal === 'desc' ? 'Greatest to Least' : 'Not sorted';
+
+  postToSheet({
+    trackingId: trackingId, timestamp: timestamp,
+    sets: 1, numbersPerSet: actualSamples,
+    rangeFrom: '', rangeTo: '',
+    unique: uniqueVal === 'yes' ? 'Yes' : 'No',
+    sortOrder: sortLabel,
+    placeMarkers: markersVal === 'on' ? 'On' : 'Off',
+    results: resultsString,
+    mode: 'From File',
+    sourceFile: fileName,
+    populationSize: fileData.length + ' total, ' + pool.length + ' after filters',
+    filtersApplied: filtersDesc.length ? filtersDesc.join('; ') : 'None'
+  });
+}
+
+function copyFileResults() {
+  var text = '';
+  lastFileResults.forEach(function(item, idx) {
+    if (lastFileMarkers === 'on') {
+      text += (idx+1) + '. Row ' + item.row + ': ' + item.value + '\n';
+    } else {
+      text += 'Row ' + item.row + ': ' + item.value + '\n';
+    }
+  });
+  copyText(text.trim(), 'Results copied to clipboard!');
+}
+
+/* ============================================
+   LOOKUP
+   ============================================ */
+function lookupSample() {
+  var tid = document.getElementById('inp-lookup').value.trim();
+  var container = document.getElementById('lookup-result');
+  if (!tid) { container.innerHTML = '<div class="no-record">Please enter a Tracking ID.</div>'; return; }
+  if (!SCRIPT_URL || SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL_HERE') {
+    container.innerHTML = '<div class="no-record" style="background:var(--light-gray);border-radius:8px;margin-top:16px;padding:30px">Google Apps Script URL not configured. Set the <code>SCRIPT_URL</code> constant.</div>';
+    return;
+  }
+  container.innerHTML = '<div style="text-align:center;padding:30px;color:var(--gray)"><div class="spinner-blue"></div> Searching\u2026</div>';
+  fetch(SCRIPT_URL + '?trackingId=' + encodeURIComponent(tid))
+    .then(function(r){ return r.json(); })
+    .then(function(data) {
+      if (!data || data.error) {
+        container.innerHTML = '<div class="no-record" style="background:var(--light-gray);border-radius:8px;padding:30px;margin-top:16px">No record found for this Tracking ID. Please verify the ID and try again.</div>';
+        return;
+      }
+      renderLookup(data, container);
+    })
+    .catch(function(){ container.innerHTML = '<div class="no-record" style="background:var(--light-gray);border-radius:8px;padding:30px;margin-top:16px">Error contacting the server. Please try again later.</div>'; });
+}
+
+function renderLookup(d, container) {
+  var isFile = d.mode === 'From File';
+  var resultsHtml = '';
+
+  if (isFile) {
+    var items = d.results ? String(d.results).split(', ') : [];
+    var tableHtml = '<table class="results-table"><thead><tr><th>#</th><th>Original Row</th><th>Value</th></tr></thead><tbody>';
+    items.forEach(function(item, idx) {
+      var parts = item.split(':');
+      var row = parts[0] ? parts[0].replace('Row','') : '';
+      var val = parts.slice(1).join(':') || '';
+      tableHtml += '<tr><td>' + (idx+1) + '</td><td>' + row + '</td><td>' + escapeHtml(val) + '</td></tr>';
+    });
+    tableHtml += '</tbody></table>';
+    resultsHtml = tableHtml;
+  } else {
+    var setStrings = d.results ? String(d.results).split(' | ') : [];
+    var markersOn = d.placeMarkers === 'On';
+    setStrings.forEach(function(s, idx) {
+      var nums = s.split(',').map(function(n){ return n.trim(); });
+      var display;
+      if (markersOn) {
+        display = nums.map(function(n,i){ return (i+1) + '.\u00A0' + n; }).join(',\u00A0\u00A0');
+      } else { display = nums.join(', '); }
+      var label = setStrings.length > 1 ? '<strong>Set ' + (idx+1) + ':</strong> ' : '';
+      resultsHtml += '<div style="margin-bottom:6px">' + label + display + '</div>';
+    });
+  }
+
+  var modeRow = d.mode ? '<div class="lookup-row"><span class="lk-label">Mode</span><span class="lk-value">' + d.mode + '</span></div>' : '';
+  var fileRow = (isFile && d.sourceFile) ? '<div class="lookup-row"><span class="lk-label">Source File</span><span class="lk-value">' + escapeHtml(String(d.sourceFile)) + '</span></div>' : '';
+  var popRow = (isFile && d.populationSize) ? '<div class="lookup-row"><span class="lk-label">Population Size</span><span class="lk-value">' + escapeHtml(String(d.populationSize)) + '</span></div>' : '';
+  var filterRow = (isFile && d.filtersApplied) ? '<div class="lookup-row"><span class="lk-label">Filters Applied</span><span class="lk-value">' + escapeHtml(String(d.filtersApplied)) + '</span></div>' : '';
+  var rangeRow = !isFile ? '<div class="lookup-row"><span class="lk-label">Range</span><span class="lk-value">' + (d.rangeFrom||'') + ' \u2013 ' + (d.rangeTo||'') + '</span></div>' : '';
+  var setsLabel = isFile ? 'Samples Selected' : 'Numbers per Set';
+  var setsRowLabel = isFile ? '' : '<div class="lookup-row"><span class="lk-label">Number of Sets</span><span class="lk-value">' + (d.sets||'') + '</span></div>';
+
+  container.innerHTML =
+    '<div class="lookup-card">' +
+      '<h3>\uD83D\uDCCB Audit Sample Verification</h3>' +
+      '<div class="lookup-row"><span class="lk-label">Tracking ID</span><span class="lk-value" style="font-weight:700;color:var(--blue);font-family:Courier New,monospace">' + (d.trackingId||'') + '</span></div>' +
+      '<div class="lookup-row"><span class="lk-label">Date &amp; Time</span><span class="lk-value">' + (d.timestamp||'') + '</span></div>' +
+      modeRow + fileRow + popRow + filterRow +
+      setsRowLabel +
+      '<div class="lookup-row"><span class="lk-label">' + setsLabel + '</span><span class="lk-value">' + (d.numbersPerSet||'') + '</span></div>' +
+      rangeRow +
+      '<div class="lookup-row"><span class="lk-label">Unique</span><span class="lk-value">' + (d.unique||'') + '</span></div>' +
+      '<div class="lookup-row"><span class="lk-label">Sort Order</span><span class="lk-value">' + (d.sortOrder||'') + '</span></div>' +
+      '<div class="lookup-row"><span class="lk-label">Place Markers</span><span class="lk-value">' + (d.placeMarkers||'') + '</span></div>' +
+      '<div style="margin-top:14px;font-weight:600;font-size:.93rem">Generated Results</div>' +
+      '<div class="lookup-results-display">' + resultsHtml + '</div>' +
+      '<div style="text-align:center;margin-top:18px"><button class="btn btn-secondary" onclick="window.print()">\uD83D\uDDA8 Print / Export as PDF</button></div>' +
+    '</div>';
+}
+
+document.getElementById('inp-lookup').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') { e.preventDefault(); lookupSample(); }
+});
+
+validate();
+</script>
+</body>
+</html>
